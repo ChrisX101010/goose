@@ -1592,7 +1592,7 @@ struct CodeGen {
                 Append(externs, "    { ", CStr(lib.name), ", ", spelling(lib.onwindows), ", ",
                        spelling(lib.onmacos), ", ", spelling(lib.onlinux), " },\n");
             externs += "};\nstatic const gs_dlbind gs_dlbinds[] = {\n";
-            size_t n = 0;
+            [[maybe_unused]] size_t n = 0;
             for (auto sp : usedexterns) {
                 if (sp->sf->dylib.empty()) continue;
                 assert(++n <= dlbinds && "an extern bound after gs_program_init was emitted");

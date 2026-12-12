@@ -41,11 +41,9 @@ template<typename T, int N> class small_vector {
         buf = Alloc(n);
         cap = n;
     }
-    // Copies all N in-place slots of o's elements at once, which takes a few
-    // moves where a copy of len elements is a call to memcpy. o has room for
-    // N elements wherever they are, and those past its len are only bytes.
+    // Spare slots can be uninitialized, in particular for an empty source.
     void CopyInPlace(const small_vector &o) {
-        memcpy(inl, (const void *)o.data(), sizeof(inl));
+        if (o.len) memcpy(inl, (const void *)o.data(), o.len * sizeof(T));
         len = o.len;
     }
     void CopyFrom(const T *from, uint32_t n) {

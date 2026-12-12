@@ -427,6 +427,7 @@ static void gs_fault_uninstall(void) {
 }
 
 /* Whether this is the first call of gs_end; and where the later ones wait. */
+#ifndef GS_HOSTED_JIT
 static int gs_end_first(void) {
     static volatile LONG ended;
     return !InterlockedExchange(&ended, 1);
@@ -434,6 +435,7 @@ static int gs_end_first(void) {
 static GS_NORETURN void gs_park(void) {
     for (;;) Sleep(INFINITE);
 }
+#endif
 
 #else  /* posix */
 
@@ -605,6 +607,7 @@ static void gs_fault_uninstall(void) {
 #ifndef __ATOMIC_SEQ_CST
 #define __ATOMIC_SEQ_CST 5
 #endif
+#ifndef GS_HOSTED_JIT
 static int gs_end_first(void) {
     static int ended;
     return !__atomic_fetch_add(&ended, 1, __ATOMIC_SEQ_CST);
@@ -612,6 +615,7 @@ static int gs_end_first(void) {
 static GS_NORETURN void gs_park(void) {
     for (;;) pause();
 }
+#endif
 
 #endif
 

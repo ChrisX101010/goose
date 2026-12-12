@@ -31,13 +31,13 @@ static void gs_bld_append(gs_rref b, const void *p, int64_t n) {
    library handed back as a u64, copied into a builder, so nothing foreign
    is a Goose value without a copy. The pointer is trusted as every extern
    call trusts C; a null one appends nothing and is the false result. */
-static uint8_t gs_ffi_cstr(uint64_t p, gs_rref out) {
+static GS_PROGRAM_HELPER uint8_t gs_ffi_cstr(uint64_t p, gs_rref out) {
     const char *s = (const char *)(uintptr_t)p;
     if (!s) return 0;
     gs_bld_append(out, s, (int64_t)strlen(s));
     return 1;
 }
-static uint8_t gs_ffi_bytes(uint64_t p, int64_t n, gs_rref out) {
+static GS_PROGRAM_HELPER uint8_t gs_ffi_bytes(uint64_t p, int64_t n, gs_rref out) {
     if (!p) return 0;
     gs_bld_append(out, (const void *)(uintptr_t)p, n);
     return 1;
@@ -55,31 +55,31 @@ static uint8_t gs_ffi_bytes(uint64_t p, int64_t n, gs_rref out) {
 #endif
 #endif
 #ifdef GS_SQRT_NO_ERRNO
-static double gs_sqrt(double x) { return __builtin_elementwise_sqrt(x); }
-static float gs_sqrtf(float x) { return __builtin_elementwise_sqrt(x); }
+static GS_PROGRAM_HELPER double gs_sqrt(double x) { return __builtin_elementwise_sqrt(x); }
+static GS_PROGRAM_HELPER float gs_sqrtf(float x) { return __builtin_elementwise_sqrt(x); }
 #else
-static double gs_sqrt(double x) { return sqrt(x); }
-static float gs_sqrtf(float x) { return sqrtf(x); }
+static GS_PROGRAM_HELPER double gs_sqrt(double x) { return sqrt(x); }
+static GS_PROGRAM_HELPER float gs_sqrtf(float x) { return sqrtf(x); }
 #endif
 
 /* binary's float reads and writes (stdlib/binary.goose): a value from its
    bits and back, which memcpy keeps exactly, NaN payloads included. */
-static float gs_f32_from_bits(uint32_t bits) {
+static GS_PROGRAM_HELPER float gs_f32_from_bits(uint32_t bits) {
     float x;
     memcpy(&x, &bits, sizeof x);
     return x;
 }
-static double gs_f64_from_bits(uint64_t bits) {
+static GS_PROGRAM_HELPER double gs_f64_from_bits(uint64_t bits) {
     double x;
     memcpy(&x, &bits, sizeof x);
     return x;
 }
-static uint32_t gs_f32_to_bits(float x) {
+static GS_PROGRAM_HELPER uint32_t gs_f32_to_bits(float x) {
     uint32_t bits;
     memcpy(&bits, &x, sizeof bits);
     return bits;
 }
-static uint64_t gs_f64_to_bits(double x) {
+static GS_PROGRAM_HELPER uint64_t gs_f64_to_bits(double x) {
     uint64_t bits;
     memcpy(&bits, &x, sizeof bits);
     return bits;
@@ -109,10 +109,10 @@ static inline float gs_mul_addf_fused(float x, float y, float z) { return fmaf(x
 #endif
 #define GS_MUL_ADD_CAT2(a, b) a##b
 #define GS_MUL_ADD_CAT(a, b) GS_MUL_ADD_CAT2(a, b)
-static double gs_mul_add(double x, double y, double z) {
+static GS_PROGRAM_HELPER double gs_mul_add(double x, double y, double z) {
     return GS_MUL_ADD_CAT(gs_mul_add_, GS_MUL_ADD_BASE)(x, y, z);
 }
-static float gs_mul_addf(float x, float y, float z) {
+static GS_PROGRAM_HELPER float gs_mul_addf(float x, float y, float z) {
     return GS_MUL_ADD_CAT(gs_mul_addf_, GS_MUL_ADD_BASE)(x, y, z);
 }
 #define gs_mul_add(x, y, z) GS_MUL_ADD_CAT(gs_mul_add_, GS_MUL_ADD_MODE)(x, y, z)
@@ -198,8 +198,8 @@ GS_LIBM float gs_tanhf(float x) GS_LIBM1(tanhf)
 
 /* std's find_any and find_pair over a slice (gs_scan_any, gs_scan_pair); a
    set is a pointer to std's ByteSet. */
-static int64_t gs_find_any(sl_u8 s, const void *set) { return gs_scan_any(s.data, s.len, set); }
-static int64_t gs_find_pair(sl_u8 s, const void *a, int64_t d, const void *b) {
+static GS_PROGRAM_HELPER int64_t gs_find_any(sl_u8 s, const void *set) { return gs_scan_any(s.data, s.len, set); }
+static GS_PROGRAM_HELPER int64_t gs_find_pair(sl_u8 s, const void *a, int64_t d, const void *b) {
     return gs_scan_pair(s.data, s.len, a, d, b);
 }
 
@@ -209,7 +209,7 @@ static int64_t gs_find_pair(sl_u8 s, const void *a, int64_t d, const void *b) {
 #if defined(_MSC_VER) && !defined(__clang__)
 #include <intrin.h>
 #endif
-static int64_t gs_popcount(uint64_t x) {
+static GS_PROGRAM_HELPER int64_t gs_popcount(uint64_t x) {
 #if (defined(__GNUC__) || defined(__clang__)) && !defined(__TINYC__)
     return __builtin_popcountll(x);
 #elif defined(_MSC_VER) && defined(_M_X64) && defined(__AVX__)
@@ -223,7 +223,7 @@ static int64_t gs_popcount(uint64_t x) {
     return n;
 #endif
 }
-static int64_t gs_clz(uint64_t x) {
+static GS_PROGRAM_HELPER int64_t gs_clz(uint64_t x) {
 #if (defined(__GNUC__) || defined(__clang__)) && !defined(__TINYC__)
     return x ? __builtin_clzll(x) : 64;
 #elif defined(_MSC_VER) && (defined(_M_X64) || defined(_M_ARM64))
@@ -239,7 +239,7 @@ static int64_t gs_clz(uint64_t x) {
     return n;
 #endif
 }
-static int64_t gs_ctz(uint64_t x) {
+static GS_PROGRAM_HELPER int64_t gs_ctz(uint64_t x) {
 #if (defined(__GNUC__) || defined(__clang__)) && !defined(__TINYC__)
     return x ? __builtin_ctzll(x) : 64;
 #elif defined(_MSC_VER) && (defined(_M_X64) || defined(_M_ARM64))
@@ -261,7 +261,7 @@ static int64_t gs_ctz(uint64_t x) {
    and clang's byte-swap builtins, and the rotate idiom both GCC and clang
    turn into rol/ror. Under TinyCC they are plain shifts. The count is taken
    modulo the width, so a negative one turns the other way. */
-static uint32_t gs_rotl32(uint32_t x, int64_t n) {
+static GS_PROGRAM_HELPER uint32_t gs_rotl32(uint32_t x, int64_t n) {
 #if defined(_MSC_VER) && !defined(__clang__)
     return _rotl(x, (int)(n & 31));
 #else
@@ -269,7 +269,7 @@ static uint32_t gs_rotl32(uint32_t x, int64_t n) {
     return (x << s) | (x >> (-s & 31));
 #endif
 }
-static uint64_t gs_rotl64(uint64_t x, int64_t n) {
+static GS_PROGRAM_HELPER uint64_t gs_rotl64(uint64_t x, int64_t n) {
 #if defined(_MSC_VER) && !defined(__clang__)
     return _rotl64(x, (int)(n & 63));
 #else
@@ -277,7 +277,7 @@ static uint64_t gs_rotl64(uint64_t x, int64_t n) {
     return (x << s) | (x >> (-s & 63));
 #endif
 }
-static uint32_t gs_rotr32(uint32_t x, int64_t n) {
+static GS_PROGRAM_HELPER uint32_t gs_rotr32(uint32_t x, int64_t n) {
 #if defined(_MSC_VER) && !defined(__clang__)
     return _rotr(x, (int)(n & 31));
 #else
@@ -285,7 +285,7 @@ static uint32_t gs_rotr32(uint32_t x, int64_t n) {
     return (x >> s) | (x << (-s & 31));
 #endif
 }
-static uint64_t gs_rotr64(uint64_t x, int64_t n) {
+static GS_PROGRAM_HELPER uint64_t gs_rotr64(uint64_t x, int64_t n) {
 #if defined(_MSC_VER) && !defined(__clang__)
     return _rotr64(x, (int)(n & 63));
 #else
@@ -293,7 +293,7 @@ static uint64_t gs_rotr64(uint64_t x, int64_t n) {
     return (x >> s) | (x << (-s & 63));
 #endif
 }
-static uint16_t gs_byte_swap16(uint16_t x) {
+static GS_PROGRAM_HELPER uint16_t gs_byte_swap16(uint16_t x) {
 #if (defined(__GNUC__) || defined(__clang__)) && !defined(__TINYC__)
     return __builtin_bswap16(x);
 #elif defined(_MSC_VER)
@@ -302,7 +302,7 @@ static uint16_t gs_byte_swap16(uint16_t x) {
     return (uint16_t)((x << 8) | (x >> 8));
 #endif
 }
-static uint32_t gs_byte_swap32(uint32_t x) {
+static GS_PROGRAM_HELPER uint32_t gs_byte_swap32(uint32_t x) {
 #if (defined(__GNUC__) || defined(__clang__)) && !defined(__TINYC__)
     return __builtin_bswap32(x);
 #elif defined(_MSC_VER)
@@ -311,7 +311,7 @@ static uint32_t gs_byte_swap32(uint32_t x) {
     return (x << 24) | ((x & 0xFF00) << 8) | ((x >> 8) & 0xFF00) | (x >> 24);
 #endif
 }
-static uint64_t gs_byte_swap64(uint64_t x) {
+static GS_PROGRAM_HELPER uint64_t gs_byte_swap64(uint64_t x) {
 #if (defined(__GNUC__) || defined(__clang__)) && !defined(__TINYC__)
     return __builtin_bswap64(x);
 #elif defined(_MSC_VER)

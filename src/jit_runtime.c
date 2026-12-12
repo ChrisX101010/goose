@@ -8,6 +8,11 @@
 static jmp_buf gs_jit_jump;
 static int gs_jit_status;
 static const char *gs_jit_resource_dir;
+#if defined(_MSC_VER)
+__declspec(noreturn)
+#else
+__attribute__((noreturn))
+#endif
 static void gs_jit_exit(int code);
 
 #define GS_SEPARATE_RUNTIME 1

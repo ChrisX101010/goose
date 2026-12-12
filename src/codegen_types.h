@@ -1247,7 +1247,7 @@ inline bool CodeGen::HasFieldDefaults(TypeExpr *t) {
 // Writes the default value of fixed type t into the C lvalue lv. A type
 // with a declared field default anywhere in it never gets here: the
 // checker builds its default as a literal (TypeCheck::CheckBuiltin).
-inline void CodeGen::EmitDefaultInto(const string &lv, TypeExpr *t) {
+inline void CodeGen::EmitDefaultInto(const string &lv, [[maybe_unused]] TypeExpr *t) {
     assert(!HasFieldDefaults(t));
     L("GS_MEMZERO(&", lv, ", sizeof(", lv, "));");
 }

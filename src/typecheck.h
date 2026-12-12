@@ -853,7 +853,7 @@ struct TypeCheck {
     }
 
     int64_t ConstIntOrError(Node *n, const char *context) {
-        int64_t v;
+        int64_t v = 0;
         ConstUse use { n, context };
         if (!ConstInt(n, v, &use))
             Error(n, cat("constant integer expression expected for ", context));
