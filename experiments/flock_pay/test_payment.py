@@ -1,3 +1,4 @@
+from budget import Budget
 import os
 import struct
 import tempfile
@@ -26,6 +27,7 @@ class Payment(unittest.TestCase):
         self.signers = Signers(self.path/'signers', validators)
         self.state = self.ledger.read()
         self.deal = Deal(str(uuid.uuid4()), 'ab'*32, b.pub, s.pub, 125, 5)
+        self.budget = Budget.create(self.path/'grant.db', self.state.genesis, b.pub, a.pub, 200)
         self.calls = 0
         self.prepare()
 
@@ -39,7 +41,7 @@ class Payment(unittest.TestCase):
         def sign(intent):
             self.calls += 1
             return self.b.sign(b'buy', intent)
-        self.args = dict(state=self.state, deal=self.deal, agent=self.a.pub, recipient=self.k,
+        self.args = dict(budget=self.budget, state=self.state, deal=self.deal, agent=self.a.pub, recipient=self.k,
                          cap=cap, expiry=expiry, checkout_sig=checkout, payment_sig=payment,
                          encrypted_agent_sig=packet, offer=offer, bid=sign,
                          policy=lambda r: native(BINARY, r) if BINARY else b'ALLOW'+r)
@@ -48,6 +50,44 @@ class Payment(unittest.TestCase):
         with self.assertRaises((ValueError, InvalidSignature, InvalidTag)):
             authorize(**{**self.args, **overrides})
         self.assertEqual(self.calls, 0)
+
+    def test_ambiguous_signer(self):
+        def fail(intent):
+            raise TimeoutError
+        with self.assertRaises(TimeoutError):
+            authorize(**dict(self.args, bid=fail))
+        self.deny(budget=Budget(self.budget.path))
+
+    def test_revoke(self):
+        self.budget.revoke()
+        self.deny()
+
+    def test_different_agent(self):
+        self.a = Wallet()
+        self.prepare()
+        self.deny()
+
+    def test_cumulative(self):
+        from dataclasses import replace
+        authorize(**self.args)
+        self.calls = 0
+        self.deal = replace(self.deal, job=str(uuid.uuid4()))
+        self.prepare()
+        self.deny()
+
+    def test_race(self):
+        self.args['budget'] = Budget.create(self.path/'race.db', self.state.genesis,
+                                            self.b.pub, self.a.pub, 500)
+        from concurrent.futures import ThreadPoolExecutor
+        def attempt(i):
+            try:
+                authorize(**self.args)
+                return 1
+            except ValueError:
+                return 0
+        with ThreadPoolExecutor(2) as workers:
+            self.assertEqual(sum(workers.map(attempt, range(2))), 1)
+        self.assertEqual(self.calls, 1)
 
     def test_reserve_once(self):
         cmd = authorize(**self.args)

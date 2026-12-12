@@ -1,3 +1,4 @@
+from budget import Budget
 import journal
 from journal import Ledger, config, settle
 from adapter import authorize, native, seal, request, H
@@ -39,7 +40,8 @@ with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
     packet = seal(recipient.public_key(), agent.sign(b'execute-v1', message + H(payment)), raw)
     order = authorize(lab, deal, agent.pub, recipient, 125, 4, checkout, payment,
                       packet, offer, lambda tx: b.sign(b'buy', tx),
-                      lambda r: native(os.environ['GOOSE_POLICY'], r))
+                      lambda r: native(os.environ['GOOSE_POLICY'], r),
+                      Budget.create(d/'limit.db', lab.genesis, b.pub, agent.pub, 125))
     lab=store.append(order, distributed(validators,order),lab.tip)
     require(lab.bal[b.pub.addr]==(1,875))
     with h.active_receiver(hcp,d) as address:

@@ -51,7 +51,7 @@ def unseal(private, packet, context):
 
 
 def authorize(state, deal, agent, recipient, cap, expiry, checkout_sig, payment_sig,
-              encrypted_agent_sig, offer, bid, policy):
+              encrypted_agent_sig, offer, bid, policy, budget):
     """Verify against trusted keys and a signed, exact job. No signing keys for funds."""
     raw = request(state, deal, agent, recipient.public_key(), cap, expiry)
     require(len({agent.addr, deal.buyer.addr, deal.seller.addr, state.meter.addr}) == 4)
@@ -65,6 +65,8 @@ def authorize(state, deal, agent, recipient, cap, expiry, checkout_sig, payment_
     agent.verify(b'execute-v1', approval + H(payment_sig),
                  unseal(recipient, encrypted_agent_sig, raw))
     require(policy(raw) == b'ALLOW' + raw)
+    # Ambiguous failures retain the hold. Never retry signing automatically.
+    budget.hold(state, deal, agent)
     # Wallet callback receives only the exact approved bytes.
     signature = bid(intent)
     deal.buyer.verify(b'buy', intent, signature)
